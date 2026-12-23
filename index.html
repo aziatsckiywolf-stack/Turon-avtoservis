@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Турон Автосервис — 3D Развал и Avto Sistem</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0c0d10;
+      --surface: #13151a;
+      --surface-2: #191c23;
+      --line: rgba(255, 255, 255, 0.1);
+      --red: #e11d2e;
+      --red-hover: #f42537;
+      --silver: #d6dce5;
+      --muted: #9aa3b2;
+      --white: #ffffff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; overflow-x: hidden; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--white);
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Анимации: 3 карточки снизу-вверх по очереди, остальные блоки — снизу */
+    .rise {
+      opacity: 0;
+      transform: translateY(36px);
+      transition: opacity 0.65s cubic-bezier(0.2, 0.9, 0.25, 1), transform 0.65s cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+    .rise.shown { opacity: 1; transform: translateY(0); }
+
+    .sq-card {
+      opacity: 0;
+      transform: translateY(44px);
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.2, 0.9, 0.25, 1), border-color 0.25s ease;
+    }
+    .sq-card.shown { opacity: 1; transform: translateY(0); }
+
+    /* Шапка */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(12, 13, 16, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 76px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--white);
+    }
+
+    .brand-avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid rgba(225, 29, 46, 0.6);
+      background: var(--surface-2);
+    }
+
+    .brand-name {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    nav {
+      display: flex;
+      gap: 24px;
+    }
+
+    nav a {
+      color: var(--silver);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    nav a:hover { color: var(--white); }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .phone-block {
+      text-align: right;
+      font-size: 13px;
+    }
+    .phone-block a {
+      color: var(--white);
+      text-decoration: none;
+      font-weight: 700;
+      display: block;
+    }
+    .phone-block span { color: var(--muted); font-size: 11px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+
+    .btn-red {
+      background: var(--red);
+      color: var(--white);
+    }
+    .btn-red:hover { background: var(--red-hover); }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--white);
+      border-color: var(--line);
+    }
+    .btn-ghost:hover { border-color: var(--silver); }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      padding: 64px 0 54px;
+      border-bottom: 1px solid var(--line);
+      background:
+        linear-gradient(90deg, #0c0d10 0%, rgba(12, 13, 16, 0.88) 54%, rgba(12, 13, 16, 0.45) 100%),
+        radial-gradient(circle at 82% 35%, rgba(225, 29, 46, 0.22), transparent 45%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 32px;
+      align-items: center;
+    }
+
+    .loc-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--silver);
+      margin-bottom: 16px;
+    }
+    .loc-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+    }
+
+    h1 {
+      font-family: 'Montserrat', sans-serif;
+      font-weight: 900;
+      font-size: clamp(36px, 5vw, 58px);
+      line-height: 1.04;
+      margin-bottom: 16px;
+    }
+
+    .hero-lead {
+      color: var(--silver);
+      font-size: 17px;
+      max-width: 540px;
+      margin-bottom: 26px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .hero-media {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .hero-media img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 12px;
+      display: block;
+      background: var(--surface-2);
+    }
+
+    .hero-media-caption {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Квадратики в ряд: оценка, цены, название */
+    .strip-section { padding: 38px 0; }
+
+    .sq-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .sq-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 24px;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .sq-card:hover { border-color: rgba(225, 29, 46, 0.55); }
+
+    .sq-kicker {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+
+    .sq-value {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 30px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+    .sq-value.red { color: var(--red); }
+
+    .stars { color: #f59e0b; font-size: 16px; letter-spacing: 2px; }
+
+    /* Секции */
+    section.block { padding: 54px 0; border-top: 1px solid var(--line); }
+
+    .section-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--red);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 18px;
+      height: 2px;
+      background: var(--red);
+    }
+
+    h2 {
+      font-family: 'Montserrat', sans-serif;
+      font-size: clamp(26px, 3.4vw, 40px);
+      font-weight: 800;
+      line-height: 1.12;
+    }
+
+    .section-note {
+      max-width: 420px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .srv-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    .srv-card:hover { border-color: rgba(255, 255, 255, 0.28); transform: translateY(-3px); }
+
+    .srv-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .srv-price {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--silver);
+      background: var(--surface-2);
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .srv-card p { color: var(--muted); font-size: 14px; }
+
+    /* Центральный блок локации и 2GIS */
+    .geo-banner {
+      background: linear-gradient(135deg, #1a1013 0%, #14171f 60%, #111318 100%);
+      border: 1px solid rgba(225, 29, 46, 0.45);
+      border-radius: 16px;
+      padding: 36px;
+      display: grid;
+      grid-template-columns: 1.2fr auto;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .domain-switch {
+      display: inline-flex;
+      gap: 6px;
+      margin-top: 14px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+    .domain-switch button {
+      background: transparent;
+      color: var(--silver);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .domain-switch button.active { background: var(--red); color: var(--white); }
+
+    /* Контакты */
+    .contacts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .contact-val {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 19px;
+      font-weight: 800;
+    }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0 40px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--red);
+      color: var(--white);
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(16px);
+      transition: all 0.25s ease;
+      z-index: 120;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 960px) {
+      nav { display: none; }
+      .hero-grid, .sq-grid, .services-grid, .geo-banner, .contacts-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero { padding: 40px 0 36px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav-wrap">
+      <a href="#top" class="brand">
+        <img src="avatar.jpg" alt="Турон Автосервис" class="brand-avatar" />
+        <div>
+          <div class="brand-name">Турон Автосервис</div>
+          <div class="brand-sub">Avto Sistem • Ургенч</div>
+        </div>
+      </a>
+
+      <nav>
+        <a href="#services">Услуги</a>
+        <a href="#geo">2GIS и адрес</a>
+        <a href="#contacts">Контакты</a>
+      </nav>
+
+      <div class="nav-right">
+        <div class="phone-block">
+          <a href="tel:+998950565935">+998 95 056 59 35</a>
+          <span>Ежедневно 09:00 – 22:00</span>
+        </div>
+        <a href="https://t.me/Avtosistem5935" target="_blank" rel="noopener" class="btn btn-red">Записаться</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="rise shown">
+          <div class="loc-tag">
+            <span class="loc-dot"></span>
+            Ургенч, код локации GJM8+3PJ
+          </div>
+          <h1>3D Развал-схождение и ремонт автомобилей</h1>
+          <p class="hero-lead">
+            Точная геометрия колёс, диагностика ходовой и запчасти Avto Sistem. Честные цены, аккуратная работа и быстрая запись в Telegram.
+          </p>
+          <div class="hero-actions">
+            <a href="https://t.me/Avtosistem5935" target="_blank" rel="noopener" class="btn btn-red">Написать @Avtosistem5935</a>
+            <a href="#geo" class="btn btn-ghost">Открыть 2GIS</a>
+            <button type="button" class="btn btn-ghost" id="copyPhoneHero">Скопировать номер</button>
+          </div>
+        </div>
+
+        <div class="hero-media rise shown">
+          <img src="avatar.jpg" alt="Логотип Турон Автосервис" />
+          <div class="hero-media-caption">
+            <span>Файл: avatar.jpg</span>
+            <span>Режим: 09:00–22:00</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 квадратика в ряд: оценка, цены, название -->
+    <section class="strip-section">
+      <div class="container sq-grid" id="sqRow">
+        <div class="sq-card shown" style="transition-delay: 0ms;">
+          <span class="sq-kicker">Оценка Google Карт</span>
+          <div>
+            <div class="sq-value">4.9 / 5</div>
+            <div class="stars">★★★★★</div>
+          </div>
+          <span style="color:var(--muted);font-size:13px;">Высокое доверие водителей</span>
+        </div>
+
+        <div class="sq-card shown" style="transition-delay: 140ms;">
+          <span class="sq-kicker">Цены от</span>
+          <div>
+            <div class="sq-value red">50 000 сум</div>
+            <div style="color:var(--silver);font-size:14px;margin-top:4px;">3D Развал — от 80 000 сум</div>
+          </div>
+          <span style="color:var(--muted);font-size:13px;">Масла и фильтры — от 60 000 сум</span>
+        </div>
+
+        <div class="sq-card shown" style="transition-delay: 280ms;">
+          <span class="sq-kicker">Сервис</span>
+          <div class="sq-value">Турон Автосервис</div>
+          <span style="color:var(--muted);font-size:13px;">Avto Sistem • Ургенч</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="block">
+      <div class="container">
+        <div class="section-top rise">
+          <div>
+            <div class="eyebrow">Наши услуги</div>
+            <h2>Полный спектр работ по ходовой и сервису</h2>
+          </div>
+          <p class="section-note">
+            Убираем увод руля, следим за равномерным износом резины и подбираем расходники без лишней суеты.
+          </p>
+        </div>
+
+        <div class="services-grid">
+          <div class="srv-card rise">
+            <div class="srv-head">
+              <h3>3D Развал-схождение</h3>
+              <span class="srv-price">от 80 000 сум</span>
+            </div>
+            <p>Проверка и регулировка углов установки передней и задней оси.</p>
+          </div>
+
+          <div class="srv-card rise">
+            <div class="srv-head">
+              <h3>Диагностика ходовой</h3>
+              <span class="srv-price">от 50 000 сум</span>
+            </div>
+            <p>Осмотр шаровых, рулевых тяг, сайлентблоков и амортизаторов.</p>
+          </div>
+
+          <div class="srv-card rise">
+            <div class="srv-head">
+              <h3>Масла и фильтры</h3>
+              <span class="srv-price">от 60 000 сум</span>
+            </div>
+            <p>Замена моторного масла, фильтров и проверка технических жидкостей.</p>
+          </div>
+
+          <div class="srv-card rise">
+            <div class="srv-head">
+              <h3>Автозапчасти</h3>
+              <span class="srv-price">Avto Sistem</span>
+            </div>
+            <p>Подбор деталей подвески, тормозной системы и расходников.</p>
+          </div>
+
+          <div class="srv-card rise">
+            <div class="srv-head">
+              <h3>Аккумуляторы</h3>
+              <span class="srv-price">Проверка</span>
+            </div>
+            <p>Тест запуска и подбор АКБ под климат и нагрузку авто.</p>
+          </div>
+
+          <div class="srv-card rise">
+            <div class="srv-head">
+              <h3>Подготовка к трассе</h3>
+              <span class="srv-price">Комплекс</span>
+            </div>
+            <p>Контроль геометрии, давления и узлов перед дальней поездкой.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- По центру: местоположение и 2GIS -->
+    <section id="geo" class="block">
+      <div class="container">
+        <div class="geo-banner rise">
+          <div>
+            <div class="eyebrow">Местоположение • 2GIS</div>
+            <h2>Ургенч — GJM8+3PJ</h2>
+            <p style="color:var(--silver);margin-top:8px;max-width:540px;">
+              Постройте маршрут в 2GIS или откройте точку в Google Картах. График работы: 09:00 – 22:00.
+            </p>
+            <div class="domain-switch" id="gisSwitch">
+              <button type="button" class="active" data-d="2gis.uz">2gis.uz</button>
+              <button type="button" data-d="2gis.com">2gis.com</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <a id="gisLink" href="https://2gis.uz/search/GJM8%2B3PJ%20Urganch" target="_blank" rel="noopener" class="btn btn-red">Открыть в 2GIS</a>
+            <a href="https://www.google.com/maps/search/?api=1&query=GJM8+3PJ+Urganch" target="_blank" rel="noopener" class="btn btn-ghost">Google Карты</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contacts" class="block">
+      <div class="container">
+        <div class="section-top rise">
+          <div>
+            <div class="eyebrow">Контакты</div>
+            <h2>Связь и Telegram</h2>
+          </div>
+        </div>
+
+        <div class="contacts-grid">
+          <div class="contact-card rise">
+            <span class="sq-kicker">Телефон</span>
+            <div class="contact-val">+998 95 056 59 35</div>
+            <a href="tel:+998950565935" class="btn btn-ghost">Позвонить</a>
+          </div>
+
+          <div class="contact-card rise">
+            <span class="sq-kicker">Telegram юзернейм</span>
+            <div class="contact-val">@Avtosistem5935</div>
+            <a href="https://t.me/Avtosistem5935" target="_blank" rel="noopener" class="btn btn-red">Написать в Telegram</a>
+          </div>
+
+          <div class="contact-card rise">
+            <span class="sq-kicker">Telegram номер</span>
+            <div class="contact-val">+998 95 056 59 35</div>
+            <button type="button" class="btn btn-ghost" id="copyTgBtn">Скопировать номер</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-row">
+      <div>© 2026 Турон Автосервис (Avto Sistem). Все права защищены.</div>
+      <div>Ургенч • GJM8+3PJ • @Avtosistem5935</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Скопировано</div>
+
+  <script>
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('shown');
+        if (entry.target.id === 'sqRow') {
+          entry.target.querySelectorAll('.sq-card').forEach((card, i) => {
+            setTimeout(() => card.classList.add('shown'), i * 130);
+          });
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.rise, #sqRow').forEach((el) => observer.observe(el));
+
+    const gisLink = document.getElementById('gisLink');
+    document.querySelectorAll('#gisSwitch button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#gisSwitch button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        gisLink.href = `https://${btn.dataset.d}/search/GJM8%2B3PJ%20Urganch`;
+      });
+    });
+
+    const toast = document.getElementById('toast');
+    const copyNum = async () => {
+      try { await navigator.clipboard.writeText('+998950565935'); } catch (_) {}
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1700);
+    };
+    document.getElementById('copyPhoneHero').addEventListener('click', copyNum);
+    document.getElementById('copyTgBtn').addEventListener('click', copyNum);
+  </script>
+</body>
+</html>
